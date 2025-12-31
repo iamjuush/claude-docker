@@ -53,6 +53,16 @@ claude() {
         # Mount modified settings.json over the original
         if [[ -n "$tmp_settings" ]]; then
             cmd+=(-v "$tmp_settings:/home/claude/.claude/settings.json:ro")
+
+            # Extract env vars from settings.json and pass as -e flags
+            # This ensures Claude Code sees them as actual environment variables
+            while IFS='=' read -r key value; do
+                # Rewrite localhost URLs
+                value="${value//localhost/host.docker.internal}"
+                value="${value//127.0.0.1/host.docker.internal}"
+                value="${value//0.0.0.0/host.docker.internal}"
+                cmd+=(-e "$key=$value")
+            done < <(jq -r '.env // {} | to_entries[] | "\(.key)=\(.value)"' "$HOME/.claude/settings.json" 2>/dev/null)
         fi
 
         if [[ -f ".claude-docker.yml" ]]; then
