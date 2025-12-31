@@ -41,3 +41,9 @@ RUN wget -q https://github.com/mikefarah/yq/releases/latest/download/yq_linux_am
 RUN npm install -g @anthropic-ai/claude-code
 
 WORKDIR /workspace
+
+# Entrypoint
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
