@@ -5,17 +5,17 @@ set -e
 if [[ "$CLAUDE_DOCKER_EXTENSIONS" == "1" && -f /tmp/.claude-docker.yml ]]; then
     echo "📦 Installing project extensions..."
 
-    # Install apt packages
+    # Install apt packages (requires sudo since running as non-root)
     apt_pkgs=$(yq -r '.apt // [] | .[]' /tmp/.claude-docker.yml 2>/dev/null)
     if [[ -n "$apt_pkgs" ]]; then
-        apt-get update -qq
-        echo "$apt_pkgs" | xargs apt-get install -y -qq
+        sudo apt-get update -qq
+        echo "$apt_pkgs" | xargs sudo apt-get install -y -qq
     fi
 
-    # Install npm packages
+    # Install npm packages (requires sudo for global install)
     npm_pkgs=$(yq -r '.npm // [] | .[]' /tmp/.claude-docker.yml 2>/dev/null)
     if [[ -n "$npm_pkgs" ]]; then
-        echo "$npm_pkgs" | xargs npm install -g --silent
+        echo "$npm_pkgs" | xargs sudo npm install -g --silent
     fi
 
     # Install pip packages

@@ -43,10 +43,22 @@ RUN ARCH=$(dpkg --print-architecture) && \
 # Claude Code CLI
 RUN npm install -g @anthropic-ai/claude-code
 
+# Create non-root user (Claude refuses to run --dangerously-skip-permissions as root)
+# Give sudo access for extension installation in entrypoint
+RUN apt-get update && apt-get install -y sudo && \
+    rm -rf /var/lib/apt/lists/* && \
+    useradd -m -s /bin/bash claude && \
+    echo "claude ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers && \
+    mkdir -p /home/claude/.claude && \
+    chown -R claude:claude /home/claude
+
 WORKDIR /workspace
 
 # Entrypoint
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
+
+# Switch to non-root user
+USER claude
 
 ENTRYPOINT ["/entrypoint.sh"]

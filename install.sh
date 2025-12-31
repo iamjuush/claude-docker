@@ -36,7 +36,7 @@ claude() {
 
         local cmd=(docker run --rm -it
             -v "$(pwd):/workspace"
-            -v "$HOME/.claude:/root/.claude"
+            -v "$HOME/.claude:/home/claude/.claude"
             -e ANTHROPIC_API_KEY
             -e CLAUDE_API_KEY
         )
