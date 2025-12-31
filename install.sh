@@ -34,11 +34,12 @@ claude() {
 
         echo "🐳 Running Claude in Docker sandbox..."
 
-        # Rewrite localhost to host.docker.internal for proxy URLs
+        # Rewrite localhost/loopback addresses to host.docker.internal for proxy URLs
         local base_url="${ANTHROPIC_BASE_URL:-}"
         if [[ -n "$base_url" ]]; then
             base_url="${base_url//localhost/host.docker.internal}"
             base_url="${base_url//127.0.0.1/host.docker.internal}"
+            base_url="${base_url//0.0.0.0/host.docker.internal}"
         fi
 
         local cmd=(docker run --rm -it
