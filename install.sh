@@ -34,25 +34,25 @@ claude() {
 
         echo "🐳 Running Claude in Docker sandbox..."
 
-        # Rewrite localhost/loopback addresses to host.docker.internal for proxy URLs
-        local base_url="${ANTHROPIC_BASE_URL:-}"
-        if [[ -n "$base_url" ]]; then
-            base_url="${base_url//localhost/host.docker.internal}"
-            base_url="${base_url//127.0.0.1/host.docker.internal}"
-            base_url="${base_url//0.0.0.0/host.docker.internal}"
+        # Create modified settings.json with localhost rewritten to host.docker.internal
+        local tmp_settings=""
+        if [[ -f "$HOME/.claude/settings.json" ]]; then
+            tmp_settings=$(mktemp)
+            sed -e 's/localhost/host.docker.internal/g' \
+                -e 's/127\.0\.0\.1/host.docker.internal/g' \
+                -e 's/0\.0\.0\.0/host.docker.internal/g' \
+                "$HOME/.claude/settings.json" > "$tmp_settings"
         fi
 
         local cmd=(docker run --rm -it
             --add-host host.docker.internal:host-gateway
             -v "$(pwd):/workspace"
             -v "$HOME/.claude:/home/claude/.claude"
-            -e ANTHROPIC_API_KEY
-            -e CLAUDE_API_KEY
         )
 
-        # Pass through proxy URL if set
-        if [[ -n "$base_url" ]]; then
-            cmd+=(-e "ANTHROPIC_BASE_URL=$base_url")
+        # Mount modified settings.json over the original
+        if [[ -n "$tmp_settings" ]]; then
+            cmd+=(-v "$tmp_settings:/home/claude/.claude/settings.json:ro")
         fi
 
         if [[ -f ".claude-docker.yml" ]]; then
@@ -62,6 +62,12 @@ claude() {
 
         cmd+=("$image" "$@")
         "${cmd[@]}"
+        local exit_code=$?
+
+        # Cleanup temp settings file
+        [[ -n "$tmp_settings" && -f "$tmp_settings" ]] && rm -f "$tmp_settings"
+
+        return $exit_code
     else
         command claude "$@"
     fi
