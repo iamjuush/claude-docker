@@ -1,0 +1,29 @@
+# Example: Scala/Spark development environment
+# Copy to your project root as Dockerfile.claude
+
+FROM claude-sandbox:latest
+
+# Java 17
+RUN apt-get update && apt-get install -y openjdk-17-jdk \
+    && rm -rf /var/lib/apt/lists/*
+ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+
+# Scala 2.12 via Coursier
+RUN curl -fL https://github.com/coursier/coursier/releases/latest/download/cs-x86_64-pc-linux.gz | gzip -d > /usr/local/bin/cs \
+    && chmod +x /usr/local/bin/cs \
+    && cs setup --yes --apps scala:2.12.18,scalac:2.12.18 \
+    && rm -rf /root/.cache/coursier
+
+# Gradle 8
+RUN wget -q https://services.gradle.org/distributions/gradle-8.5-bin.zip \
+    && unzip -q gradle-8.5-bin.zip -d /opt \
+    && ln -s /opt/gradle-8.5/bin/gradle /usr/local/bin/gradle \
+    && rm gradle-8.5-bin.zip
+
+# Spark 3.5 with Scala 2.12
+RUN wget -q https://dlcdn.apache.org/spark/spark-3.5.0/spark-3.5.0-bin-hadoop3-scala2.12.tgz \
+    && tar -xzf spark-3.5.0-bin-hadoop3-scala2.12.tgz -C /opt \
+    && ln -s /opt/spark-3.5.0-bin-hadoop3-scala2.12 /opt/spark \
+    && rm spark-3.5.0-bin-hadoop3-scala2.12.tgz
+ENV SPARK_HOME=/opt/spark
+ENV PATH=$SPARK_HOME/bin:$PATH

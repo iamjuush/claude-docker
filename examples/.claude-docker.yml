@@ -1,0 +1,14 @@
+# Example: Simple extensions via .claude-docker.yml
+# Copy this to your project root and customize
+
+apt:
+  - postgresql-client
+  - redis-tools
+
+npm:
+  - typescript
+  - ts-node
+
+pip:
+  - pandas
+  - requests
