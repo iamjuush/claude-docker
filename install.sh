@@ -62,6 +62,7 @@ claude() {
             --add-host host.docker.internal:host-gateway
             -v "$(pwd):/workspace"
             -v "$HOME/.claude:/home/claude/.claude"
+            -v "$HOME/.claude.json:/home/claude/.claude.json:ro"
         )
 
         # Mount modified plugin config files with rewritten paths
