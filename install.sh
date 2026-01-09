@@ -9,10 +9,17 @@ docker build -t claude-sandbox "$SCRIPT_DIR"
 SHELL_RC="$HOME/.zshrc"
 [[ -f "$HOME/.bashrc" && ! -f "$HOME/.zshrc" ]] && SHELL_RC="$HOME/.bashrc"
 
-# Add function if not already present
-if ! grep -q "# claude-docker-sandbox" "$SHELL_RC"; then
-    echo "" >> "$SHELL_RC"
-    cat >> "$SHELL_RC" << 'EOF'
+# Remove existing function if present (for upgrades)
+if grep -q "# claude-docker-sandbox" "$SHELL_RC"; then
+    echo "🔄 Updating existing shell function..."
+    # Remove old function block (from marker to closing brace)
+    sed -i.bak '/^# claude-docker-sandbox$/,/^}$/d' "$SHELL_RC"
+    rm -f "${SHELL_RC}.bak"
+fi
+
+# Add function
+echo "" >> "$SHELL_RC"
+cat >> "$SHELL_RC" << 'EOF'
 # claude-docker-sandbox
 claude() {
     local use_docker=false
@@ -62,7 +69,7 @@ claude() {
             --add-host host.docker.internal:host-gateway
             -v "$(pwd):/workspace"
             -v "$HOME/.claude:/home/claude/.claude"
-            -v "$HOME/.claude.json:/home/claude/.claude.json:ro"
+            -v "$HOME/.claude.json:/home/claude/.claude.json"
         )
 
         # Mount modified plugin config files with rewritten paths
@@ -108,10 +115,7 @@ claude() {
     fi
 }
 EOF
-    echo "✅ Shell function added to $SHELL_RC"
-else
-    echo "ℹ️  Shell function already installed"
-fi
+echo "✅ Shell function installed to $SHELL_RC"
 
 echo ""
 echo "✅ Done! Restart your shell or run: source $SHELL_RC"
