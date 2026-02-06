@@ -95,6 +95,21 @@ claude() {
             done < <(jq -r '.env // {} | to_entries[] | "\(.key)=\(.value)"' "$HOME/.claude/settings.json" 2>/dev/null)
         fi
 
+        # Extract OAuth credentials from macOS Keychain for container auth
+        # (macOS Keychain isn't accessible inside Linux containers)
+        local tmp_creds=""
+        local keychain_creds
+        keychain_creds=$(security find-generic-password -s "Claude Code-credentials" -w 2>/dev/null || true)
+        if [[ -n "$keychain_creds" ]]; then
+            tmp_creds=$(mktemp)
+            if [[ -f "$HOME/.claude/.credentials.json" ]]; then
+                jq -s '(.[0] // {}) * (.[1] // {})' "$HOME/.claude/.credentials.json" <(echo "$keychain_creds") > "$tmp_creds"
+            else
+                echo "$keychain_creds" > "$tmp_creds"
+            fi
+            cmd+=(-v "$tmp_creds:/home/claude/.claude/.credentials.json:ro")
+        fi
+
         if [[ -f ".claude-docker.yml" ]]; then
             cmd+=(-v "$(pwd)/.claude-docker.yml:/tmp/.claude-docker.yml")
             cmd+=(-e "CLAUDE_DOCKER_EXTENSIONS=1")
@@ -108,6 +123,7 @@ claude() {
         [[ -n "$tmp_settings" && -f "$tmp_settings" ]] && rm -f "$tmp_settings"
         [[ -n "$tmp_plugins" && -f "$tmp_plugins" ]] && rm -f "$tmp_plugins"
         [[ -n "$tmp_marketplaces" && -f "$tmp_marketplaces" ]] && rm -f "$tmp_marketplaces"
+        [[ -n "$tmp_creds" && -f "$tmp_creds" ]] && rm -f "$tmp_creds"
 
         return $exit_code
     else

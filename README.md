@@ -7,6 +7,7 @@ Run `claude --dangerously-skip-permissions` safely inside a Docker container. Yo
 - **Automatic interception**: Shell function intercepts `--dangerously-skip-permissions` and routes to Docker
 - **Ephemeral containers**: Each session runs in a fresh container, destroyed after use
 - **Full environment passthrough**: Your `~/.claude` config, settings, and plugins work inside the container
+- **OAuth credential passthrough**: Extracts OAuth tokens from macOS Keychain so Max/Pro subscriptions work in the container
 - **Proxy support**: Automatically rewrites `localhost`/`127.0.0.1` URLs to `host.docker.internal` for proxies (LiteLLM, etc.)
 - **Extensible**: Add project-specific dependencies via `.claude-docker.yml` or `Dockerfile.claude`
 
@@ -47,9 +48,10 @@ claude "help me with this code"
 2. If `--dangerously-skip-permissions` flag is detected, routes to Docker
 3. Your current directory mounts at `/workspace`
 4. `~/.claude` mounts for authentication, settings, and plugins
-5. Environment variables from `settings.json` are extracted and passed to container
-6. Localhost URLs are rewritten to `host.docker.internal` for proxy compatibility
-7. Container is destroyed after each run (ephemeral)
+5. OAuth credentials are extracted from macOS Keychain and mounted into the container
+6. Environment variables from `settings.json` are extracted and passed to container
+7. Localhost URLs are rewritten to `host.docker.internal` for proxy compatibility
+8. Container is destroyed after each run (ephemeral)
 
 ## Configuration
 
@@ -66,6 +68,13 @@ If your `~/.claude/settings.json` contains localhost URLs (e.g., for LiteLLM):
 ```
 
 The sandbox automatically rewrites these to `host.docker.internal` so the container can reach services running on your host machine.
+
+### Authentication
+
+The sandbox supports all authentication methods:
+
+- **API key**: Set `ANTHROPIC_API_KEY` in your environment or `settings.json` — works as-is
+- **OAuth (Max/Pro subscription)**: On macOS, tokens are automatically extracted from the Keychain and mounted into the container. No manual setup needed.
 
 ### Plugin Support
 
@@ -156,6 +165,10 @@ If using a local proxy, ensure:
 ### "Plugin not found" errors
 
 Binary plugins compiled for macOS won't work in the Linux container. Text-based plugins should work fine.
+
+### "Not logged in" or authentication prompt in container
+
+If using a Max/Pro subscription (OAuth), ensure you're logged in on the host first (`claude /login`). The sandbox extracts tokens from the macOS Keychain at launch. If the Keychain is locked or credentials are missing, the container won't have auth tokens.
 
 ### Container can't write to mounted directory
 
